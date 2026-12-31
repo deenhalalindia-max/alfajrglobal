@@ -1,8 +1,0 @@
-dist/
-worker/index.js
-node_modules/
-.env
-.env.*
-.dev.vars
-!.env.example
-*.zip
