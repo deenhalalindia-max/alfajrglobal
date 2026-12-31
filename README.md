@@ -22,6 +22,12 @@ npm start
 - Edit styles in `style.css` and the homepage animation in `motion.js`.
 - The logo, portraits and photographs are in `assets/`. Update `bundle.js` when adding assets.
 
+## Plain HTML version
+
+`npm run build:html` exports the site to `html-site/` for ordinary PHP web hosting. Upload the contents to `public_html`. The pages are plain HTML; `submit.php` emails the enquiries. Its sender mailbox must exist on the hosting account.
+
+Edit the source files and export again, because each export overwrites `html-site/`.
+
 ## Hosting
 
 The site runs as a Node.js web app. It needs no database: enquiries are sent by email.

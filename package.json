@@ -8,6 +8,7 @@
   },
   "scripts": {
     "build": "node bundle.js",
+    "build:html": "node bundle.js && node scripts/export-html.mjs",
     "start": "node server.js",
     "build:worker": "node bundle.js && bash scripts/build.sh",
     "validate": "node scripts/validate-artifact.mjs",
