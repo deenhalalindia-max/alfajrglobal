@@ -2,17 +2,18 @@
 
 Corporate website for Al Fajr Global Holdings LLC. Includes the animated Dubai homepage, About, Leadership, five business divisions, Contact and Enquiry.
 
-## Build and verify
+## Run and test
 
-Use Node.js 22 or later and Bash. No external packages are required.
+Use Node.js 22 or later.
 
 ```sh
+npm install
 npm run build
-npm run validate
 npm test
+npm start
 ```
 
-The build generates the Worker entry point at `dist/server/index.js` and the hosting manifest at `dist/.openai/hosting.json`. The tests use a mock database.
+`npm run build` generates `worker/index.js`, which `server.js` serves. Run it again after changing content, styles or assets. The tests use a mock database and mailer.
 
 ## Editing
 
@@ -23,6 +24,15 @@ The build generates the Worker entry point at `dist/server/index.js` and the hos
 
 ## Hosting
 
-This is a server-side JavaScript Worker. The enquiry endpoint needs a D1 database binding named `DB`. It creates the enquiries table on first submission and stores submissions there. The repository contains no enquiry records or credentials.
+The site runs as a Node.js web app. It needs no database: enquiries are sent by email.
 
-The hosting manifest identifies the original private site. Pushing changes to GitHub does not deploy them to that site. Static GitHub Pages hosting alone cannot run the Worker or store enquiries.
+- Install command: `npm install`
+- Build command: `npm run build`
+- Start command: `npm start` (entry file `server.js`)
+- Environment variables: `SMTP_USER` and `SMTP_PASSWORD` (required for enquiries), plus optional `SMTP_HOST`, `SMTP_PORT` and `MAIL_TO`. See `.env.example`. The host normally sets `PORT`; the default is 3000.
+
+Enquiries go to `MAIL_TO`, or to the address in `data.js` if it is not set. Without SMTP settings, the pages work but enquiries cannot be sent. The app does not load `.env` files automatically; locally, use `node --env-file=.env server.js`.
+
+### Original Worker hosting
+
+`npm run build:worker` (requires Bash) generates the Worker at `dist/server/index.js` and its manifest. Check them with `npm run validate`. That version needs a D1 database binding named `DB`.

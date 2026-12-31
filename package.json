@@ -1,10 +1,19 @@
 {
   "name": "alfajrgroup",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "build": "node bundle.js && bash scripts/build.sh",
+    "build": "node bundle.js",
+    "start": "node server.js",
+    "build:worker": "node bundle.js && bash scripts/build.sh",
     "validate": "node scripts/validate-artifact.mjs",
     "test": "node bundle.js && node test.js"
+  },
+  "dependencies": {
+    "nodemailer": "^11.4.1"
   }
 }

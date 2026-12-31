@@ -38,6 +38,7 @@ if(path==='/submit'&&req.method==='POST'){
 if(req.headers.get('Origin')!==u.origin)return new Response('Forbidden',{status:403})
 const f=await req.formData(),v=['name','company','email','phone','area','message'].map(k=>String(f.get(k)||'').trim())
 if(f.get('website')||v[0].length<2||v[5].length<10||!areas.includes(v[4])||!/^\S+@\S+\.\S+$/.test(v[2])||v.some((x,i)=>x.length>[120,150,200,40,180,4000][i]))return new Response('Invalid enquiry',{status:400})
+if(env.sendEnquiry){await env.sendEnquiry(SITE.email,v);return new Response('Sent')}
 await env.DB.prepare('CREATE TABLE IF NOT EXISTS enquiries (id INTEGER PRIMARY KEY, name TEXT,company TEXT,email TEXT,phone TEXT,area TEXT,message TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)').run()
 await env.DB.prepare('INSERT INTO enquiries(name,company,email,phone,area,message) VALUES(?,?,?,?,?,?)').bind(...v).run()
 return new Response('Saved')}

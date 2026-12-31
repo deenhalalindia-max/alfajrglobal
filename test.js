@@ -10,6 +10,10 @@ for(let message of ['bad','A sample for testing']){
 const body=new URLSearchParams({message,name:'QA',email:'qa@example.com',area:'General Trading'})
 let r=await w.fetch(new Request(origin+'/submit',{method:'POST',body,headers:{origin}}),env);assert.equal(r.status,message==='bad'?400:200)}
 assert.equal(saved.length,1)
+let sent=[]
+const mailed=await w.fetch(new Request(origin+'/submit',{method:'POST',body:new URLSearchParams({message:'A sample for testing',name:'QA',email:'qa@example.com',area:'Travel'}),headers:{origin}}),{sendEnquiry:async(...x)=>sent.push(x)})
+assert.equal(mailed.status,200)
+assert.deepEqual(sent,[['sales@alfajrglobal.com',['QA','','qa@example.com','','Travel','A sample for testing']]])
 const businesses=await (await w.fetch(new Request(origin+'/businesses'),env)).text()
 const enquiry=await (await w.fetch(new Request(origin+'/enquiry'),env)).text()
 const destinations=[...businesses.matchAll(/href="\/enquiry\?area=([^"]+)"/g)]
