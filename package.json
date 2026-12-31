@@ -1,0 +1,10 @@
+{
+  "name": "alfajrgroup",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node bundle.js && bash scripts/build.sh",
+    "validate": "node scripts/validate-artifact.mjs",
+    "test": "node bundle.js && node test.js"
+  }
+}
