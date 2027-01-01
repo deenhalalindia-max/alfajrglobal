@@ -1,7 +1,8 @@
 <?php
-// Emails enquiries from enquiry.html.
-$to   = 'sales@alfajrglobal.com'; // Who receives the enquiries.
-$from = 'sales@alfajrglobal.com'; // Sender. This mailbox must exist on this hosting account.
+// Emails enquiries from enquiry.html through an authenticated mailbox (SMTP over SSL).
+// Settings are in mail-config.php, one folder above public_html so that visitors cannot reach it:
+//   <?php return ['host' => 'smtp.zoho.com', 'user' => 'sales@alfajrglobal.com', 'pass' => 'app password'];
+// Optional settings: 'port' (default 465) and 'to' (default: same as 'user').
 
 $areas = ['Trade Equipment and Medical Devices', 'E-Commerce, IT Services & Fintech', 'Innovation & AI Research', 'General Trading', 'Travel', 'General enquiry'];
 
@@ -26,16 +27,52 @@ if (!empty($_POST['website']) || mb_strlen($v['name'], 'UTF-8') < 2 || mb_strlen
 
 $body = "Name: {$v['name']}\nCompany: " . ($v['company'] ?: '-') . "\nEmail: {$v['email']}\nPhone: " . ($v['phone'] ?: '-')
   . "\nBusiness area: {$v['area']}\n\n{$v['message']}\n";
-// @ keeps a PHP warning from being printed before the 500 status is set.
-$sent = @mail($to, 'Website enquiry: ' . $v['area'], chunk_split(base64_encode($body)), [
-  'From' => 'Website enquiry <' . $from . '>',
-  'Reply-To' => $v['email'],
-  'MIME-Version' => '1.0',
-  'Content-Type' => 'text/plain; charset=utf-8',
-  'Content-Transfer-Encoding' => 'base64',
-], '-f' . $from);
-if (!$sent) {
-  error_log('Enquiry email failed: ' . (error_get_last()['message'] ?? 'unknown error'));
+
+function send_mail($config, $replyTo, $subject, $body) {
+  $user = $config['user'];
+  $to = $config['to'] ?? $user;
+  $socket = @stream_socket_client('ssl://' . $config['host'] . ':' . ($config['port'] ?? 465), $errno, $error, 15);
+  if (!$socket) throw new Exception('Cannot connect to ' . $config['host'] . ': ' . ($error ?: 'SSL error'));
+  stream_set_timeout($socket, 15);
+  // Sends one command and checks the reply code. $name is logged instead of the command, which may hold the password.
+  $command = function ($name, $line, $expected) use ($socket) {
+    if ($line !== null) fwrite($socket, $line . "\r\n");
+    do {
+      $reply = fgets($socket, 1000);
+    } while ($reply !== false && substr($reply, 3, 1) === '-');
+    if ((int) $reply !== $expected) throw new Exception($name . ' failed: ' . ($reply === false ? 'no reply' : trim($reply)));
+  };
+  $command('Connect', null, 220);
+  $command('EHLO', 'EHLO ' . substr(strrchr($user, '@'), 1), 250);
+  $command('AUTH', 'AUTH LOGIN', 334);
+  $command('Username', base64_encode($user), 334);
+  $command('Password', base64_encode($config['pass']), 235);
+  $command('MAIL FROM', "MAIL FROM:<$user>", 250);
+  $command('RCPT TO', "RCPT TO:<$to>", 250);
+  $command('DATA', 'DATA', 354);
+  $command('Message', implode("\r\n", [
+    'Date: ' . date(DATE_RFC2822),
+    'Message-ID: <' . bin2hex(random_bytes(16)) . strrchr($user, '@') . '>',
+    "From: Website enquiry <$user>",
+    "To: $to",
+    "Reply-To: $replyTo",
+    "Subject: $subject",
+    'MIME-Version: 1.0',
+    'Content-Type: text/plain; charset=utf-8',
+    'Content-Transfer-Encoding: base64',
+    '',
+    chunk_split(base64_encode(preg_replace('/\r\n|\r|\n/', "\r\n", $body))) . '.',
+  ]), 250);
+  fwrite($socket, "QUIT\r\n");
+  fclose($socket);
+}
+
+try {
+  $file = dirname(__DIR__) . '/mail-config.php';
+  if (!is_file($file)) throw new Exception('mail-config.php not found in ' . dirname(__DIR__));
+  send_mail(require $file, $v['email'], 'Website enquiry: ' . $v['area'], $body);
+} catch (Throwable $e) {
+  error_log('Enquiry email failed: ' . $e->getMessage());
   stop(500, 'Could not send');
 }
 echo 'Sent';
