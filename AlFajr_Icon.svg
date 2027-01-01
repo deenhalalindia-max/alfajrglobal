@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600"><title>Al Fajr Global Holdings LLC</title><g transform="translate(-50 -80)"><circle cx="350" cy="380" r="300" fill="#00532D"/><circle cx="350" cy="380" r="268" fill="#FFCF12"/>
+<clipPath id="horizon"><circle cx="350" cy="380" r="290"/></clipPath><path fill="#00532D" clip-path="url(#horizon)" d="M50 570H650V680H50Z"/>
+<g transform="translate(-22 -6) scale(1.05)"><path fill="white" d="M159 222Q202 272 244 283L289 265L328 248Q453 165 539 268L573 300L480 342L436 429Q396 379 232 382Q174 370 159 300Z"/>
+<path fill="#101516" d="M312 259C362 195 496 186 545 266C601 281 601 336 571 349C577 297 477 322 454 389L436 429C434 324 471 302 564 299Q564 285 537 275C541 240 430 184 312 259Z"/>
+<path fill="white" d="M312 259C425 186 543 237 537 275Q564 284 564 299C477 302 434 324 436 429L375 363Z"/>
+<path fill="#101516" d="M377 261C424 221 482 250 521 263Q516 275 504 274C485 300 454 285 454 258Q419 248 377 261Z"/>
+<path fill="white" d="M473 262Q480 273 492 268Q481 283 473 262Z"/>
+<path fill="#D8111C" d="M229 154C235 264 395 276 423 385C360 295 204 340 199 225Q196 181 229 154Z"/>
+<path fill="#00532D" d="M159 221C189 350 353 303 415 392C316 332 187 409 149 299Q136 256 159 221Z"/>
+<path fill="#101516" d="M119 315C193 419 342 334 428 421C327 345 135 512 119 315Z"/></g>
+<g fill="#D8111C" transform="translate(0 0)">
+<path d="M227 570A126 126 0 0 1 473 570Z"/></g>
+</g></svg>
