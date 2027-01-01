@@ -2,7 +2,9 @@
 // Emails enquiries from enquiry.html through an authenticated mailbox (SMTP over SSL).
 // Settings are in mail-config.php, one folder above public_html so that visitors cannot reach it:
 //   <?php return ['host' => 'smtp.zoho.com', 'user' => 'sales@alfajrglobal.com', 'pass' => 'app password'];
-// Optional settings: 'port' (default 465) and 'to' (default: same as 'user').
+// Optional settings: 'port' (default 465) and 'to' (a list that replaces $recipients).
+
+$recipients = ['sales@alfajrglobal.com', 'althafa@gmail.com'];
 
 $areas = ['Trade Equipment and Medical Devices', 'E-Commerce, IT Services & Fintech', 'Innovation & AI Research', 'General Trading', 'Travel', 'General enquiry'];
 
@@ -28,9 +30,9 @@ if (!empty($_POST['website']) || mb_strlen($v['name'], 'UTF-8') < 2 || mb_strlen
 $body = "Name: {$v['name']}\nCompany: " . ($v['company'] ?: '-') . "\nEmail: {$v['email']}\nPhone: " . ($v['phone'] ?: '-')
   . "\nBusiness area: {$v['area']}\n\n{$v['message']}\n";
 
-function send_mail($config, $replyTo, $subject, $body) {
+function send_mail($config, $recipients, $replyTo, $subject, $body) {
   $user = $config['user'];
-  $to = $config['to'] ?? $user;
+  $recipients = (array) ($config['to'] ?? $recipients);
   $socket = @stream_socket_client('ssl://' . $config['host'] . ':' . ($config['port'] ?? 465), $errno, $error, 15);
   if (!$socket) throw new Exception('Cannot connect to ' . $config['host'] . ': ' . ($error ?: 'SSL error'));
   stream_set_timeout($socket, 15);
@@ -48,13 +50,23 @@ function send_mail($config, $replyTo, $subject, $body) {
   $command('Username', base64_encode($user), 334);
   $command('Password', base64_encode($config['pass']), 235);
   $command('MAIL FROM', "MAIL FROM:<$user>", 250);
-  $command('RCPT TO', "RCPT TO:<$to>", 250);
+  // One bad address must not stop the others from getting the enquiry.
+  $accepted = 0;
+  foreach ($recipients as $to) {
+    try {
+      $command("RCPT TO $to", "RCPT TO:<$to>", 250);
+      $accepted++;
+    } catch (Exception $e) {
+      error_log('Enquiry recipient refused: ' . $e->getMessage());
+    }
+  }
+  if (!$accepted) throw new Exception('No recipient was accepted');
   $command('DATA', 'DATA', 354);
   $command('Message', implode("\r\n", [
     'Date: ' . date(DATE_RFC2822),
     'Message-ID: <' . bin2hex(random_bytes(16)) . strrchr($user, '@') . '>',
     "From: Website enquiry <$user>",
-    "To: $to",
+    'To: ' . implode(', ', $recipients),
     "Reply-To: $replyTo",
     "Subject: $subject",
     'MIME-Version: 1.0',
@@ -70,7 +82,7 @@ function send_mail($config, $replyTo, $subject, $body) {
 try {
   $file = dirname(__DIR__) . '/mail-config.php';
   if (!is_file($file)) throw new Exception('mail-config.php not found in ' . dirname(__DIR__));
-  send_mail(require $file, $v['email'], 'Website enquiry: ' . $v['area'], $body);
+  send_mail(require $file, $recipients, $v['email'], 'Website enquiry: ' . $v['area'], $body);
 } catch (Throwable $e) {
   error_log('Enquiry email failed: ' . $e->getMessage());
   stop(500, 'Could not send');
